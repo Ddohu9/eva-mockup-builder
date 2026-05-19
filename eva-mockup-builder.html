@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVA Mockup Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f0ec;--surface:#ffffff;--surface2:#f7f7f5;--border:#e2e2de;
+  --text:#1a1a1a;--text2:#666;--text3:#999;
+  --primary:#3fc1f2;--primary-dark:#2aacdb;--success:#2ecc71;--danger:#e74c3c;--warn:#f1c40f;
+  --eva-dark:#24253c;--radius:8px;--radius-pill:999px;
+}
+body{font-family:'Source Sans Pro',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#topbar{height:48px;background:var(--eva-dark);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.08)}
+#topbar-logo{font-size:14px;font-weight:700;color:#fff;letter-spacing:.02em;margin-right:8px}
+#topbar-logo span{color:var(--primary)}
+.tb2{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--radius-pill);border:1px solid rgba(255,255,255,.15);background:transparent;color:#fff;font-size:12px;cursor:pointer;font-family:inherit;transition:background .12s}
+.tb2:hover{background:rgba(255,255,255,.1)}
+.tb2.accent{background:var(--primary);border-color:var(--primary);color:#fff}
+.tb2.accent:hover{background:var(--primary-dark)}
+.tb2 i{font-size:14px}
+#tb-gap{flex:1}
+#save-status{font-size:11px;color:rgba(255,255,255,.5);margin-right:4px}
+#main{display:flex;flex:1;overflow:hidden}
+/* Sidebar */
+#sidebar{width:192px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#sidebar-scroll{flex:1;overflow-y:auto;padding:6px 6px 12px}
+#sidebar-scroll::-webkit-scrollbar{width:4px}
+#sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sb-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;padding:10px 8px 4px}
+.comp-btn{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;border:none;background:transparent;color:var(--text);font-size:12px;cursor:pointer;width:100%;text-align:left;font-family:inherit;transition:background .1s}
+.comp-btn:hover{background:var(--surface2)}
+.comp-btn i{font-size:14px;color:var(--text3);flex-shrink:0;width:16px;text-align:center}
+/* Canvas area */
+#canvas-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#canvas-toolbar{height:40px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0}
+#device-row{display:flex;gap:3px}
+.dv{padding:3px 9px;border-radius:var(--radius-pill);border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px}
+.dv.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.dv i{font-size:12px}
+#ct-gap{flex:1}
+.ct-btn{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--radius-pill);border:1px solid var(--border);background:transparent;color:var(--text);font-size:11px;cursor:pointer;font-family:inherit;transition:background .1s}
+.ct-btn:hover{background:var(--surface2)}
+.ct-btn i{font-size:13px}
+#canvas-wrapper{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:20px;background:var(--bg)}
+#canvas-wrapper::-webkit-scrollbar{width:6px;height:6px}
+#canvas-wrapper::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+#canvas{position:relative;background:#f5f5f0;transition:width .2s;box-shadow:0 2px 20px rgba(0,0,0,.12)}
+#canvas.desktop{width:960px;min-height:560px}
+#canvas.tablet{width:720px;min-height:500px}
+#canvas.mobile{width:375px;min-height:640px}
+/* Elements */
+.el{position:absolute;cursor:move;user-select:none}
+.el.selected>.el-wrap{outline:2px solid var(--primary);outline-offset:1px}
+.el-wrap{width:100%;height:100%;overflow:hidden;pointer-events:none}
+.resize-h{position:absolute;bottom:0;right:0;width:14px;height:14px;background:var(--primary);border-radius:2px 0 5px 0;cursor:se-resize;z-index:10;opacity:0;transition:opacity .1s}
+.del-btn{position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;z-index:20;border:none;font-family:inherit;line-height:1;transition:opacity .1s}
+.el:hover .resize-h,.el.selected .resize-h,.el:hover .del-btn,.el.selected .del-btn{opacity:1}
+/* Empty state */
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:8px;pointer-events:none}
+#empty i{font-size:32px;opacity:.35}
+#empty p{font-size:13px}
+/* Props panel */
+#props{width:216px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#props-head{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2)}
+#sel-badge{font-size:10px;font-weight:400;color:var(--primary);text-transform:none;letter-spacing:0;background:rgba(63,193,242,.1);padding:2px 8px;border-radius:var(--radius-pill)}
+#props-body{padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1}
+.pg label{display:block;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.pg input[type=text],.pg input[type=number],.pg select,.pg textarea{width:100%;font-size:11px;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit;outline:none}
+.pg input:focus,.pg textarea:focus{border-color:var(--primary)}
+.pg textarea{resize:vertical;min-height:60px;font-family:monospace;font-size:10px;line-height:1.5}
+.pr{display:flex;gap:6px}.pr .pg{flex:1}
+.del-prop-btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:6px;border-radius:6px;border:1px solid #fecaca;background:transparent;color:var(--danger);font-size:11px;cursor:pointer;font-family:inherit}
+.del-prop-btn:hover{background:#fef2f2}
+/* Saves dropdown */
+#saves-wrap{position:relative}
+#saves-panel{display:none;position:absolute;top:calc(100% + 6px);right:0;width:260px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:200;padding:12px}
+#saves-panel.open{display:block}
+#saves-panel h4{font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px}
+.save-row{display:flex;gap:6px;margin-bottom:10px}
+.save-row input{flex:1;font-size:11px;padding:5px 8px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit;outline:none}
+.save-row input:focus{border-color:var(--primary)}
+#saves-list{display:flex;flex-direction:column;gap:3px;max-height:220px;overflow-y:auto}
+.save-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;background:var(--surface2);cursor:pointer;transition:background .1s}
+.save-item:hover{background:#f0f7fd;border-color:var(--primary)}
+.save-item-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.save-item-date{font-size:10px;color:var(--text3);flex-shrink:0}
+.save-del{color:var(--danger);background:none;border:none;cursor:pointer;font-size:15px;padding:0 3px;flex-shrink:0;opacity:.5}
+.save-del:hover{opacity:1}
+/* Export overlay */
+#export-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:center;justify-content:center}
+#export-overlay.open{display:flex}
+#export-box{background:var(--surface);border-radius:var(--radius);padding:20px;width:640px;max-height:85vh;display:flex;flex-direction:column;gap:12px;box-shadow:0 16px 48px rgba(0,0,0,.2)}
+#export-box h3{font-size:15px;font-weight:700;color:var(--text)}
+#export-tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.exp-tab{padding:4px 12px;border-radius:var(--radius-pill);border:1px solid var(--border);font-size:11px;cursor:pointer;background:transparent;font-family:inherit;color:var(--text2)}
+.exp-tab.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+#export-code{flex:1;overflow-y:auto;font-family:monospace;font-size:10px;background:var(--surface2);border-radius:6px;padding:12px;white-space:pre;max-height:440px;border:1px solid var(--border);line-height:1.5;color:var(--text)}
+.exp-btns{display:flex;gap:8px;justify-content:flex-end}
+/* Scrollbar */
+#props-body::-webkit-scrollbar{width:4px}
+#props-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="topbar-logo">EVA <span>Mockup</span> Builder</div>
+  <div id="device-row-top" style="display:flex;gap:3px">
+    <button class="dv on" onclick="setDev('desktop',this)"><i class="ti ti-device-desktop"></i> Desktop</button>
+    <button class="dv" onclick="setDev('tablet',this)"><i class="ti ti-device-tablet"></i> Tablet</button>
+    <button class="dv" onclick="setDev('mobile',this)"><i class="ti ti-device-mobile"></i> Mobile</button>
+  </div>
+  <div id="tb-gap"></div>
+  <span id="save-status">—</span>
+  <div id="saves-wrap">
+    <button class="tb2" onclick="toggleSaves()"><i class="ti ti-folder-open"></i> Designs</button>
+    <div id="saves-panel">
+      <h4>Saved designs</h4>
+      <div class="save-row">
+        <input id="save-name" placeholder="Name this design..." onkeydown="if(event.key==='Enter')saveDesign()">
+        <button class="tb2 accent" onclick="saveDesign()"><i class="ti ti-device-floppy"></i> Save</button>
+      </div>
+      <div id="saves-list"></div>
+    </div>
+  </div>
+  <button class="tb2" onclick="clearAll()"><i class="ti ti-trash"></i> Clear</button>
+  <button class="tb2 accent" onclick="openExport()"><i class="ti ti-download"></i> Export HTML</button>
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div id="sidebar-scroll">
+      <div class="sb-label">Layout</div>
+      <button class="comp-btn" onclick="add('page-header')"><i class="ti ti-layout-navbar-expand"></i> Page header + tabs</button>
+      <button class="comp-btn" onclick="add('panel-light')"><i class="ti ti-square"></i> Panel (light)</button>
+      <button class="comp-btn" onclick="add('panel-dark')"><i class="ti ti-square-filled"></i> Panel (dark)</button>
+      <button class="comp-btn" onclick="add('card')"><i class="ti ti-cards"></i> Card</button>
+      <button class="comp-btn" onclick="add('two-col')"><i class="ti ti-layout-columns"></i> Two-column layout</button>
+      <button class="comp-btn" onclick="add('divider')"><i class="ti ti-minus"></i> Divider</button>
+      <div class="sb-label">Navigation</div>
+      <button class="comp-btn" onclick="add('breadcrumb')"><i class="ti ti-chevrons-right"></i> Breadcrumb</button>
+      <button class="comp-btn" onclick="add('filter-tabs')"><i class="ti ti-filter"></i> Filter tabs</button>
+      <button class="comp-btn" onclick="add('page-tabs')"><i class="ti ti-layout-bottombar"></i> Page tabs</button>
+      <div class="sb-label">Actions</div>
+      <button class="comp-btn" onclick="add('btn-primary')"><i class="ti ti-cursor-text"></i> Button (primary)</button>
+      <button class="comp-btn" onclick="add('btn-success')"><i class="ti ti-cursor-text"></i> Button (success)</button>
+      <button class="comp-btn" onclick="add('btn-error')"><i class="ti ti-cursor-text"></i> Button (danger)</button>
+      <button class="comp-btn" onclick="add('btn-group')"><i class="ti ti-layout-rows"></i> Button group</button>
+      <div class="sb-label">Data</div>
+      <button class="comp-btn" onclick="add('table')"><i class="ti ti-table"></i> Table</button>
+      <button class="comp-btn" onclick="add('stat-cards')"><i class="ti ti-chart-bar"></i> Stat cards</button>
+      <button class="comp-btn" onclick="add('timeline')"><i class="ti ti-timeline"></i> Timeline</button>
+      <button class="comp-btn" onclick="add('progress')"><i class="ti ti-progress"></i> Progress bar</button>
+      <div class="sb-label">Status</div>
+      <button class="comp-btn" onclick="add('chips')"><i class="ti ti-tag"></i> Status chips</button>
+      <button class="comp-btn" onclick="add('toast-success')"><i class="ti ti-circle-check"></i> Toast (success)</button>
+      <button class="comp-btn" onclick="add('toast-warning')"><i class="ti ti-alert-triangle"></i> Toast (warning)</button>
+      <div class="sb-label">Forms</div>
+      <button class="comp-btn" onclick="add('form-text')"><i class="ti ti-forms"></i> Text input</button>
+      <button class="comp-btn" onclick="add('form-select')"><i class="ti ti-chevron-down"></i> Select</button>
+      <button class="comp-btn" onclick="add('form-section')"><i class="ti ti-layout-list"></i> Form section</button>
+      <div class="sb-label">Content</div>
+      <button class="comp-btn" onclick="add('avatar')"><i class="ti ti-user-circle"></i> Avatar</button>
+      <button class="comp-btn" onclick="add('empty-state')"><i class="ti ti-mood-empty"></i> Empty state</button>
+      <button class="comp-btn" onclick="add('modal')"><i class="ti ti-window-maximize"></i> Modal</button>
+    </div>
+  </div>
+
+  <div id="canvas-area">
+    <div id="canvas-wrapper" onclick="deselect(event)">
+      <div id="canvas" class="desktop">
+        <div id="empty"><i class="ti ti-click"></i><p>Click a component to place it on the canvas</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="props">
+    <div id="props-head">
+      Properties
+      <span id="sel-badge" style="display:none"></span>
+    </div>
+    <div id="props-body">
+      <p style="font-size:11px;color:var(--text3);line-height:1.5">Click any element on the canvas to select and edit it here.</p>
+    </div>
+  </div>
+</div>
+
+<div id="export-overlay">
+  <div id="export-box">
+    <h3>Export</h3>
+    <div id="export-tabs">
+      <button class="exp-tab on" onclick="switchExpTab('html',this)">EVA HTML</button>
+      <button class="exp-tab" onclick="switchExpTab('json',this)">Design JSON</button>
+    </div>
+    <div id="export-code"></div>
+    <div class="exp-btns">
+      <button class="tb2" onclick="copyExp()"><i class="ti ti-copy"></i> Copy</button>
+      <button class="tb2" onclick="downloadExp()"><i class="ti ti-download"></i> Download</button>
+      <button class="tb2" onclick="document.getElementById('export-overlay').classList.remove('open')"><i class="ti ti-x"></i> Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EVA_CDN='https://cdn.integrative9.com/css/cdn-master-v3.min.css';
+const FONTS='https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap';
+const IONICONS_ESM='https://cdn.integrative9.com/scripts/ionicons/ionicons.esm.js';
+const IONICONS_JS='https://cdn.integrative9.com/scripts/ionicons/ionicons.js';
+
+const TEMPLATES={
+  'page-header':{w:900,h:84,label:'Page header + tabs',html:`<div style="background:#fff;border-bottom:1px solid #e5e7eb;font-family:sans-serif"><div style="display:flex;align-items:center;height:38px;padding:0 20px;gap:5px"><span style="font-size:12px;color:#3fc1f2">Product Admin</span><span style="color:#ccc;font-size:12px">›</span><span style="font-size:12px;color:#555">iEQ9 Individual</span></div><div style="display:flex;gap:0;padding:0 16px"><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-bottom:2px solid #3fc1f2;color:#3fc1f2;font-size:13px;text-decoration:none">Active</a><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-bottom:2px solid transparent;color:#888;font-size:13px;text-decoration:none">Archived</a><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-bottom:2px solid transparent;color:#888;font-size:13px;text-decoration:none">Reports</a></div></div>`},
+  'panel-light':{w:480,h:120,label:'Panel (light)',html:`<div style="background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:18px;font-family:sans-serif"><strong style="font-size:13px;color:#24253c">Panel Title</strong><p style="font-size:13px;color:#666;margin-top:8px;line-height:1.55">Panel content goes here. Standard EVA light panel with rounded corners and subtle shadow.</p></div>`},
+  'panel-dark':{w:560,h:88,label:'Panel (dark)',html:`<div style="background:#24253c;border-radius:8px;padding:16px 20px;font-family:sans-serif;display:flex;gap:0;align-items:center"><div style="flex:1;padding-right:20px"><strong style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em">Label</strong><h5 style="color:#fff;margin:4px 0 0;font-size:18px;font-weight:700">Value</h5></div><div style="width:1px;background:rgba(255,255,255,.1);align-self:stretch"></div><div style="flex:1;padding:0 20px"><strong style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em">Label</strong><h5 style="color:#fff;margin:4px 0 0;font-size:18px;font-weight:700">Value</h5></div><div style="width:1px;background:rgba(255,255,255,.1);align-self:stretch"></div><div style="flex:1;padding-left:20px"><strong style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em">Label</strong><h5 style="color:#fff;margin:4px 0 0;font-size:18px;font-weight:700">Value</h5></div></div>`},
+  'card':{w:280,h:150,label:'Card',html:`<div style="background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden;font-family:sans-serif;height:100%;box-sizing:border-box"><div style="padding:12px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:700;color:#24253c">Card Title</span></div><div style="padding:14px 16px"><p style="font-size:13px;color:#666;line-height:1.55">Card body content. Use for dashboard widgets and summary sections.</p></div></div>`},
+  'two-col':{w:680,h:80,label:'Two-column layout',html:`<div style="display:flex;gap:0;font-family:sans-serif;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow:hidden;height:100%"><div style="flex:1;padding:16px"><strong style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:.06em">Column One</strong></div><div style="width:1px;background:#eee"></div><div style="flex:1;padding:16px"><strong style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:.06em">Column Two</strong></div></div>`},
+  'divider':{w:500,h:16,label:'Divider',html:`<div style="width:100%;height:1px;background:#e5e7eb"></div>`},
+  'breadcrumb':{w:380,h:28,label:'Breadcrumb',html:`<ul style="display:flex;align-items:center;gap:5px;list-style:none;font-family:sans-serif;font-size:13px;padding:0;margin:0"><li><a href="#" style="color:#3fc1f2;text-decoration:none">Admin</a></li><li style="color:#ccc">›</li><li><a href="#" style="color:#3fc1f2;text-decoration:none">iEQ9 Individual</a></li><li style="color:#ccc">›</li><li style="color:#555">Client Details</li></ul>`},
+  'filter-tabs':{w:520,h:36,label:'Filter tabs',html:`<div style="display:flex;gap:6px;flex-wrap:wrap;font-family:sans-serif"><span style="padding:5px 14px;border-radius:999px;background:#3fc1f2;color:#fff;font-size:12px;cursor:pointer;font-weight:600">All (100)</span><span style="padding:5px 14px;border-radius:999px;background:#eee;color:#555;font-size:12px;cursor:pointer">Completed (75)</span><span style="padding:5px 14px;border-radius:999px;background:#eee;color:#555;font-size:12px;cursor:pointer">In Progress (25)</span><span style="padding:5px 14px;border-radius:999px;background:#eee;color:#555;font-size:12px;cursor:pointer">Pending (0)</span></div>`},
+  'page-tabs':{w:480,h:44,label:'Page tabs',html:`<div style="display:flex;border-bottom:1px solid #ddd;font-family:sans-serif"><a style="padding:10px 18px;border-bottom:2px solid #3fc1f2;color:#3fc1f2;font-size:13px;text-decoration:none">Tab One</a><a style="padding:10px 18px;border-bottom:2px solid transparent;color:#888;font-size:13px;text-decoration:none">Tab Two</a><a style="padding:10px 18px;border-bottom:2px solid transparent;color:#888;font-size:13px;text-decoration:none">Tab Three</a></div>`},
+  'btn-primary':{w:130,h:36,label:'Button (primary)',html:`<a href="#" style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;background:#3fc1f2;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-family:sans-serif;font-weight:600">Save</a>`},
+  'btn-success':{w:150,h:36,label:'Button (success)',html:`<a href="#" style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;background:#2ecc71;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-family:sans-serif;font-weight:600">Create New</a>`},
+  'btn-error':{w:130,h:36,label:'Button (danger)',html:`<a href="#" style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;background:#e74c3c;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-family:sans-serif;font-weight:600">Delete</a>`},
+  'btn-group':{w:340,h:36,label:'Button group',html:`<div style="display:flex;gap:8px;font-family:sans-serif"><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:#3fc1f2;color:#fff;border-radius:999px;font-size:12px;text-decoration:none;font-weight:600">Save</a><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:#2ecc71;color:#fff;border-radius:999px;font-size:12px;text-decoration:none;font-weight:600">Create</a><a href="#" style="display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:#eee;color:#555;border-radius:999px;font-size:12px;text-decoration:none">Cancel</a></div>`},
+  'table':{w:780,h:210,label:'Table',html:`<div style="overflow:hidden;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-family:sans-serif"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#24253c;color:#fff"><th style="padding:10px 14px;text-align:left;font-weight:600;font-size:12px">Name</th><th style="padding:10px 14px;text-align:left;font-weight:600;font-size:12px">Date</th><th style="padding:10px 14px;text-align:left;font-weight:600;font-size:12px">Status</th><th style="padding:10px 14px;text-align:left;font-weight:600;font-size:12px">Actions</th></tr></thead><tbody><tr style="background:#fff"><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3">John Smith</td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3">18 Apr 2026</td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3"><strong style="background:#2ecc71;color:#fff;border-radius:999px;padding:2px 10px;font-size:11px">Completed</strong></td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3"><a href="#" style="color:#3fc1f2;font-size:12px;text-decoration:none">View ›</a></td></tr><tr style="background:#f9f9f9"><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3">Sarah Jones</td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3">12 Apr 2026</td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3"><strong style="background:#3fc1f2;color:#fff;border-radius:999px;padding:2px 10px;font-size:11px">In Progress</strong></td><td style="padding:9px 14px;border-bottom:1px solid #f3f3f3"><a href="#" style="color:#3fc1f2;font-size:12px;text-decoration:none">View ›</a></td></tr><tr style="background:#fff"><td style="padding:9px 14px">Mike Brown</td><td style="padding:9px 14px">5 Apr 2026</td><td style="padding:9px 14px"><strong style="background:#f1c40f;color:#7d6200;border-radius:999px;padding:2px 10px;font-size:11px">Pending</strong></td><td style="padding:9px 14px"><a href="#" style="color:#3fc1f2;font-size:12px;text-decoration:none">View ›</a></td></tr></tbody></table></div>`},
+  'stat-cards':{w:720,h:96,label:'Stat cards',html:`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-family:sans-serif"><div style="background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07)"><p style="font-size:10px;color:#aaa;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Total</p><p style="font-size:24px;font-weight:700;color:#24253c;line-height:1">142</p></div><div style="background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07)"><p style="font-size:10px;color:#aaa;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Active</p><p style="font-size:24px;font-weight:700;color:#3fc1f2;line-height:1">38</p></div><div style="background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07)"><p style="font-size:10px;color:#aaa;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Completed</p><p style="font-size:24px;font-weight:700;color:#2ecc71;line-height:1">91</p></div><div style="background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07)"><p style="font-size:10px;color:#aaa;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Pending</p><p style="font-size:24px;font-weight:700;color:#f1c40f;line-height:1">13</p></div></div>`},
+  'timeline':{w:420,h:190,label:'Timeline',html:`<div style="font-family:sans-serif;padding:4px 0"><div style="display:flex;gap:14px;margin-bottom:18px"><div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0"><div style="width:11px;height:11px;border-radius:50%;background:#3fc1f2;margin-top:3px"></div><div style="width:1px;flex:1;background:#e5e7eb;margin-top:5px"></div></div><div><p style="font-size:11px;color:#aaa;margin-bottom:2px">18 Apr 2026</p><p style="font-size:13px;color:#333">Practitioner Newsletter published</p></div></div><div style="display:flex;gap:14px;margin-bottom:18px"><div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0"><div style="width:11px;height:11px;border-radius:50%;background:#2ecc71;margin-top:3px"></div><div style="width:1px;flex:1;background:#e5e7eb;margin-top:5px"></div></div><div><p style="font-size:11px;color:#aaa;margin-bottom:2px">5 Apr 2026</p><p style="font-size:13px;color:#333">iEQ9 report sent to client</p></div></div><div style="display:flex;gap:14px"><div style="flex-shrink:0"><div style="width:11px;height:11px;border-radius:50%;background:#f1c40f;margin-top:3px"></div></div><div><p style="font-size:11px;color:#aaa;margin-bottom:2px">1 Apr 2026</p><p style="font-size:13px;color:#333">Project created</p></div></div></div>`},
+  'progress':{w:400,h:48,label:'Progress bar',html:`<div style="font-family:sans-serif"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:#555;font-weight:600">Progress</span><span style="color:#3fc1f2;font-weight:700">75%</span></div><div style="background:#eee;border-radius:999px;height:8px;overflow:hidden"><div style="background:#3fc1f2;height:100%;width:75%;border-radius:999px"></div></div></div>`},
+  'chips':{w:580,h:36,label:'Status chips',html:`<div style="display:flex;flex-wrap:wrap;gap:6px;font-family:sans-serif"><strong style="background:#2ecc71;color:#fff;border-radius:999px;padding:3px 12px;font-size:11px">Completed</strong><strong style="background:#3fc1f2;color:#fff;border-radius:999px;padding:3px 12px;font-size:11px">Active</strong><strong style="background:#f1c40f;color:#7d6200;border-radius:999px;padding:3px 12px;font-size:11px">Pending</strong><strong style="background:#e74c3c;color:#fff;border-radius:999px;padding:3px 12px;font-size:11px">Error</strong><strong style="background:#545454;color:#fff;border-radius:999px;padding:3px 12px;font-size:11px">No Response</strong></div>`},
+  'toast-success':{w:480,h:48,label:'Toast (success)',html:`<div style="background:#d5f5e3;border:1px solid #2ecc71;border-radius:8px;padding:12px 16px;color:#1a7a40;font-size:13px;font-family:sans-serif;display:flex;align-items:center;gap:10px"><span style="font-size:16px">✓</span> Record saved successfully.</div>`},
+  'toast-warning':{w:480,h:48,label:'Toast (warning)',html:`<div style="background:#fef9e7;border:1px solid #f1c40f;border-radius:8px;padding:12px 16px;color:#7d6200;font-size:13px;font-family:sans-serif;display:flex;align-items:center;gap:10px"><span style="font-size:16px">⚠</span> Please review the highlighted fields before continuing.</div>`},
+  'form-text':{w:320,h:68,label:'Text input',html:`<div style="font-family:sans-serif"><label style="font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:600">Field Label</label><input type="text" placeholder="Placeholder text..." style="width:100%;padding:8px 14px;border:1px solid #d1d5db;border-radius:999px;font-size:13px;outline:none;box-sizing:border-box;font-family:sans-serif"></div>`},
+  'form-select':{w:320,h:68,label:'Select',html:`<div style="font-family:sans-serif"><label style="font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:600">Select Field</label><select style="width:100%;padding:8px 14px;border:1px solid #d1d5db;border-radius:999px;font-size:13px;outline:none;background:#fff;box-sizing:border-box;font-family:sans-serif"><option>Option One</option><option>Option Two</option><option>Option Three</option></select></div>`},
+  'form-section':{w:500,h:190,label:'Form section',html:`<div style="background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.07);padding:20px;font-family:sans-serif"><h5 style="font-size:14px;font-weight:700;color:#24253c;margin-bottom:16px">Section Heading</h5><div style="margin-bottom:14px"><label style="font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:600">Full Name</label><input type="text" placeholder="" style="width:100%;padding:7px 14px;border:1px solid #d1d5db;border-radius:999px;font-size:13px;outline:none;box-sizing:border-box"></div><div style="margin-bottom:18px"><label style="font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:600">Email Address</label><input type="email" placeholder="" style="width:100%;padding:7px 14px;border:1px solid #d1d5db;border-radius:999px;font-size:13px;outline:none;box-sizing:border-box"></div><div style="display:flex;gap:8px"><a href="#" style="padding:7px 18px;background:#3fc1f2;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-weight:600">Save</a><a href="#" style="padding:7px 18px;background:#eee;color:#555;border-radius:999px;font-size:13px;text-decoration:none">Cancel</a></div></div>`},
+  'avatar':{w:180,h:48,label:'Avatar',html:`<div style="display:flex;align-items:center;gap:10px;font-family:sans-serif"><div style="width:38px;height:38px;border-radius:50%;background:#3fc1f2;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0">JD</div><div><p style="font-size:13px;font-weight:700;color:#24253c;margin:0">John Doe</p><p style="font-size:11px;color:#aaa;margin:0">Practitioner</p></div></div>`},
+  'empty-state':{w:400,h:170,label:'Empty state',html:`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;font-family:sans-serif"><div style="font-size:36px;opacity:.2;margin-bottom:12px">📄</div><p style="font-size:15px;font-weight:700;color:#24253c;margin-bottom:6px">No results found</p><p style="font-size:13px;color:#aaa;margin-bottom:18px">Try adjusting your search or filter criteria.</p><a href="#" style="padding:8px 20px;background:#3fc1f2;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-weight:600">Create New</a></div>`},
+  'modal':{w:560,h:270,label:'Modal',html:`<div style="background:rgba(0,0,0,.4);border-radius:8px;display:flex;align-items:center;justify-content:center;height:100%"><div style="background:#fff;border-radius:8px;padding:24px;width:460px;box-shadow:0 8px 32px rgba(0,0,0,.18);font-family:sans-serif"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><h5 style="font-size:15px;font-weight:700;color:#24253c;margin:0">Modal Title</h5><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#aaa;line-height:1">×</button></div><p style="font-size:13px;color:#666;line-height:1.55;margin-bottom:20px">Modal body content goes here. Use this to confirm actions or display additional information.</p><div style="display:flex;gap:8px;justify-content:flex-end"><a href="#" style="padding:7px 18px;background:#eee;color:#555;border-radius:999px;font-size:13px;text-decoration:none">Cancel</a><a href="#" style="padding:7px 18px;background:#3fc1f2;color:#fff;border-radius:999px;font-size:13px;text-decoration:none;font-weight:600">Confirm</a></div></div></div>`}
+};
+
+let els=[],selId=null,idN=0,drag=null,dox=0,doy=0,res=null,rsw=0,rsh=0,rsx=0,rsy=0;
+const canvas=document.getElementById('canvas');
+const propsBody=document.getElementById('props-body');
+const selBadge=document.getElementById('sel-badge');
+let currentExpTab='html';
+
+function add(type){
+  const t=TEMPLATES[type];
+  const id='e'+(++idN);
+  const nx=Math.max(0,Math.min(40,canvas.clientWidth-t.w-20));
+  const ny=20+(els.length%8)*10;
+  els.push({id,type,x:nx,y:ny,w:t.w,h:t.h,html:t.html,label:t.label});
+  renderEl(els[els.length-1]);
+  showEmpty();sel(id);scheduleSave();
+}
+
+function renderEl(el){
+  let d=document.getElementById(el.id);
+  if(!d){
+    d=document.createElement('div');d.className='el';d.id=el.id;
+    const rh=document.createElement('div');rh.className='resize-h';
+    rh.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();startRes(e,el.id);});
+    const db=document.createElement('button');db.className='del-btn';db.textContent='×';
+    db.addEventListener('mousedown',e=>{e.stopPropagation();delEl(el.id);});
+    const w=document.createElement('div');w.className='el-wrap';
+    d.appendChild(w);d.appendChild(rh);d.appendChild(db);
+    d.addEventListener('mousedown',e=>{
+      if(e.target.classList.contains('resize-h')||e.target.classList.contains('del-btn'))return;
+      e.preventDefault();startDrag(e,el.id);
+    });
+    canvas.appendChild(d);
+  }
+  d.style.cssText=`left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;`;
+  d.querySelector('.el-wrap').innerHTML=el.html;
+  updateCanvasHeight();
+}
+
+function updateCanvasHeight(){
+  if(els.length===0){canvas.style.minHeight='560px';return;}
+  canvas.style.minHeight=(Math.max(...els.map(e=>e.y+e.h))+48)+'px';
+}
+
+function sel(id){
+  selId=id;
+  document.querySelectorAll('.el').forEach(e=>e.classList.remove('selected'));
+  if(id){
+    document.getElementById(id)?.classList.add('selected');
+    const el=els.find(e=>e.id===id);
+    selBadge.textContent=el?.label||'';selBadge.style.display='inline';
+    showProps(id);
+  } else {
+    selBadge.style.display='none';
+    propsBody.innerHTML='<p style="font-size:11px;color:var(--text3);line-height:1.5">Click any element on the canvas to select and edit it here.</p>';
+  }
+}
+
+function deselect(e){if(e.target===document.getElementById('canvas-wrapper')||e.target===canvas)sel(null);}
+
+function showProps(id){
+  const el=els.find(e=>e.id===id);if(!el)return;
+  propsBody.innerHTML=`
+<div class="pr"><div class="pg"><label>X</label><input type="number" value="${Math.round(el.x)}" oninput="sp('${id}','x',+this.value)"></div><div class="pg"><label>Y</label><input type="number" value="${Math.round(el.y)}" oninput="sp('${id}','y',+this.value)"></div></div>
+<div class="pr"><div class="pg"><label>Width</label><input type="number" value="${Math.round(el.w)}" oninput="sp('${id}','w',+this.value)"></div><div class="pg"><label>Height</label><input type="number" value="${Math.round(el.h)}" oninput="sp('${id}','h',+this.value)"></div></div>
+<div class="pg"><label>HTML</label><textarea rows="7" oninput="sp('${id}','html',this.value)">${el.html.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></div>
+<button class="del-prop-btn" onclick="delEl('${id}')">× Delete element</button>`;
+}
+
+function sp(id,key,val){const el=els.find(e=>e.id===id);if(!el)return;el[key]=val;renderEl(el);scheduleSave();}
+
+function delEl(id){
+  els=els.filter(e=>e.id!==id);
+  document.getElementById(id)?.remove();
+  if(selId===id)sel(null);
+  showEmpty();updateCanvasHeight();scheduleSave();
+}
+
+function showEmpty(){document.getElementById('empty').style.display=els.length?'none':'flex';}
+
+function startDrag(e,id){
+  sel(id);const el=els.find(x=>x.id===id);
+  const r=canvas.getBoundingClientRect();
+  drag=id;dox=e.clientX-r.left-el.x;doy=e.clientY-r.top-el.y;
+}
+function startRes(e,id){
+  const el=els.find(x=>x.id===id);
+  res=id;rsw=el.w;rsh=el.h;rsx=e.clientX;rsy=e.clientY;sel(id);
+}
+document.addEventListener('mousemove',e=>{
+  if(drag){
+    const el=els.find(x=>x.id===drag);const r=canvas.getBoundingClientRect();
+    el.x=Math.max(0,e.clientX-r.left-dox);el.y=Math.max(0,e.clientY-r.top-doy);
+    const d=document.getElementById(drag);if(d){d.style.left=el.x+'px';d.style.top=el.y+'px';}
+    if(selId===drag)showProps(drag);
+  }
+  if(res){
+    const el=els.find(x=>x.id===res);
+    el.w=Math.max(40,rsw+(e.clientX-rsx));el.h=Math.max(20,rsh+(e.clientY-rsy));
+    const d=document.getElementById(res);if(d){d.style.width=el.w+'px';d.style.height=el.h+'px';}
+    if(selId===res)showProps(res);
+  }
+});
+document.addEventListener('mouseup',()=>{if(drag||res)scheduleSave();drag=null;res=null;});
+
+function setDev(type,btn){
+  canvas.className=type;
+  document.querySelectorAll('.dv').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function clearAll(){
+  if(els.length>0&&!confirm('Clear all elements from the canvas?'))return;
+  els.forEach(el=>document.getElementById(el.id)?.remove());
+  els=[];selId=null;sel(null);showEmpty();updateCanvasHeight();scheduleSave();
+}
+
+// --- Export ---
+function buildHtml(){
+  const w=canvas.clientWidth;
+  const body=els.map(el=>`  <div style="position:absolute;left:${Math.round(el.x)}px;top:${Math.round(el.y)}px;width:${Math.round(el.w)}px;height:${Math.round(el.h)}px;">\n    ${el.html}\n  </div>`).join('\n');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+  <title>EVA Mockup</title>
+  <link href="${FONTS}" rel="stylesheet">
+  <link href="${EVA_CDN}" rel="stylesheet">
+  <script type="module" src="${IONICONS_ESM}"><\/script>
+  <script nomodule src="${IONICONS_JS}"><\/script>
+  <style>
+    body { margin: 0; }
+    .mockup-canvas { position: relative; width: ${w}px; min-height: 600px; }
+  </style>
+</head>
+<body>
+  <div class="mockup-canvas">
+${body}
+  </div>
+</body>
+</html>`;
+}
+
+function buildJson(){return JSON.stringify({version:1,canvasWidth:canvas.clientWidth,els:els.map(e=>({...e}))},null,2);}
+
+let expContent='';
+function openExport(){
+  currentExpTab='html';
+  document.querySelectorAll('.exp-tab').forEach((t,i)=>{t.classList.toggle('on',i===0);});
+  expContent=buildHtml();
+  document.getElementById('export-code').textContent=expContent;
+  document.getElementById('export-overlay').classList.add('open');
+}
+function switchExpTab(type,btn){
+  currentExpTab=type;
+  document.querySelectorAll('.exp-tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  expContent=type==='html'?buildHtml():buildJson();
+  document.getElementById('export-code').textContent=expContent;
+}
+function copyExp(){
+  navigator.clipboard.writeText(expContent).then(()=>{
+    const b=document.querySelector('.exp-btns .tb2');
+    const orig=b.innerHTML;b.innerHTML='✓ Copied!';
+    setTimeout(()=>{b.innerHTML=orig;},1500);
+  });
+}
+function downloadExp(){
+  const ext=currentExpTab==='html'?'html':'json';
+  const name=currentExpTab==='html'?'eva-mockup.html':'eva-mockup-design.json';
+  const blob=new Blob([expContent],{type:'text/'+ext});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+
+// --- Persistence (localStorage for standalone) ---
+const LS_AUTO='eva-mockup-autosave';
+const LS_SAVES='eva-mockup-saves';
+let saveTimer=null;
+
+function setSaveStatus(msg){document.getElementById('save-status').textContent=msg;}
+
+function serialize(){return JSON.stringify({idN,els:els.map(e=>({...e}))});}
+
+function deserialize(json){
+  const d=JSON.parse(json);
+  els.forEach(el=>document.getElementById(el.id)?.remove());
+  els=[];sel(null);
+  idN=d.idN||0;
+  d.els.forEach(el=>{els.push(el);renderEl(el);});
+  showEmpty();updateCanvasHeight();
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);setSaveStatus('Unsaved…');
+  saveTimer=setTimeout(()=>{
+    try{localStorage.setItem(LS_AUTO,serialize());setSaveStatus('Autosaved ✓');}
+    catch(e){setSaveStatus('Save failed');}
+  },1000);
+}
+
+function loadAuto(){
+  try{
+    const d=localStorage.getItem(LS_AUTO);
+    if(d){deserialize(d);setSaveStatus('Restored ✓');}
+    else setSaveStatus('New canvas');
+  }catch(e){setSaveStatus('New canvas');}
+  refreshSavesList();
+}
+
+function getSaves(){try{return JSON.parse(localStorage.getItem(LS_SAVES)||'{}');}catch(e){return {};}}
+function putSaves(o){localStorage.setItem(LS_SAVES,JSON.stringify(o));}
+
+function saveDesign(){
+  const name=document.getElementById('save-name').value.trim();
+  if(!name)return document.getElementById('save-name').focus();
+  const saves=getSaves();
+  saves[name]={data:serialize(),ts:Date.now()};
+  putSaves(saves);
+  localStorage.setItem(LS_AUTO,serialize());
+  setSaveStatus('Saved: '+name);
+  document.getElementById('save-name').value='';
+  refreshSavesList();
+}
+
+function refreshSavesList(){
+  const list=document.getElementById('saves-list');
+  const saves=getSaves();const keys=Object.keys(saves);
+  if(!keys.length){list.innerHTML='<p style="font-size:11px;color:var(--text3);padding:4px 2px">No saved designs yet.</p>';return;}
+  list.innerHTML='';
+  keys.sort((a,b)=>saves[b].ts-saves[a].ts).forEach(name=>{
+    const row=document.createElement('div');row.className='save-item';
+    const d=new Date(saves[name].ts);
+    const ts=d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    row.innerHTML=`<span class="save-item-name" title="${name}">${name}</span><span class="save-item-date">${ts}</span><button class="save-del" title="Delete" onclick="deleteSave('${name}',event)">×</button>`;
+    row.addEventListener('click',e=>{if(!e.target.classList.contains('save-del')){loadDesign(name);}});
+    list.appendChild(row);
+  });
+}
+
+function loadDesign(name){
+  const saves=getSaves();
+  if(saves[name]){deserialize(saves[name].data);setSaveStatus('Loaded: '+name);toggleSaves();}
+}
+function deleteSave(name,e){
+  e.stopPropagation();
+  if(!confirm('Delete design "'+name+'"?'))return;
+  const saves=getSaves();delete saves[name];putSaves(saves);refreshSavesList();
+}
+
+function toggleSaves(){
+  const p=document.getElementById('saves-panel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open'))refreshSavesList();
+}
+document.addEventListener('mousedown',e=>{
+  const sp=document.getElementById('saves-panel');
+  if(sp.classList.contains('open')&&!sp.closest('#saves-wrap').contains(e.target))sp.classList.remove('open');
+  if(e.target===document.getElementById('export-overlay'))document.getElementById('export-overlay').classList.remove('open');
+});
+
+loadAuto();
+</script>
+</body>
+</html>
